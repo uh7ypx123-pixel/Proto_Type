@@ -15,6 +15,9 @@ public class PlayerController : MonoBehaviour
     public float groundCheckDistance = 0.2f;
     public LayerMask groundLayer;
 
+    [Header("낙사 판정")]
+    public float fallLimitY = -10f;
+
     private Rigidbody2D rb;
     private bool isGrounded;
     private float moveInput;
@@ -25,6 +28,8 @@ public class PlayerController : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         sr = GetComponent<SpriteRenderer>();
+        // 충돌 토크로 캐릭터가 회전하면 groundCheck가 발밑을 벗어나 isGrounded가 영영 false로 고정될 수 있음
+        rb.constraints = RigidbodyConstraints2D.FreezeRotation;
     }
 
     void Update()
@@ -47,6 +52,11 @@ public class PlayerController : MonoBehaviour
 
         if (moveInput > 0 && sr != null) sr.flipX = false;
         else if (moveInput < 0 && sr != null) sr.flipX = true;
+
+        if (transform.position.y < fallLimitY && GameManager.Instance != null)
+        {
+            GameManager.Instance.PlayerHit();
+        }
     }
 
     void FixedUpdate()

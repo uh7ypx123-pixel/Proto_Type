@@ -14,8 +14,12 @@ public class GameManager : MonoBehaviour
     [Header("게임 상태")]
     public int currentLevelIndex = 0; // 0-based
 
+    [Header("리스폰 설정")]
+    public float respawnCooldown = 0.3f; // 리스폰 직후 장애물과 겹쳐서 연속으로 재호출되는 것을 방지
+
     private GameObject player;
     private Transform spawnPoint;
+    private float lastHitTime = -999f;
 
     void Awake()
     {
@@ -47,10 +51,23 @@ public class GameManager : MonoBehaviour
     {
         if (player == null || spawnPoint == null) return;
 
-        Rigidbody2D rb = player.GetComponent<Rigidbody2D>();
-        if (rb != null) rb.linearVelocity = Vector2.zero;
+        // 리스폰 위치가 장애물과 겹쳐서 같은 프레임/직후에 다시 충돌 처리되는 것을 방지
+        if (Time.time - lastHitTime < respawnCooldown) return;
+        lastHitTime = Time.time;
 
-        player.transform.position = spawnPoint.position;
+        Rigidbody2D rb = player.GetComponent<Rigidbody2D>();
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector2.zero;
+            // transform.position 대신 rb.position을 써서 물리 엔진의 위치를 즉시 동기화
+            rb.position = spawnPoint.position;
+        }
+        else
+        {
+            player.transform.position = spawnPoint.position;
+        }
+
+        Physics2D.SyncTransforms();
 
         // 점프 도중 맞았을 수도 있으니, 점프 횟수도 강제로 초기화
         PlayerController pc = player.GetComponent<PlayerController>();
